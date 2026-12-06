@@ -1,0 +1,16 @@
+SAMPLE FOR THE DEMO. REPORTED CHANGE, NOT YET VERIFIED AGAINST THE GAZETTE.
+
+Central Motor Vehicles (Third Amendment) Rules, 2026, notification G.S.R. 48(E), substitutes Rule 167
+("Procedure for issuance and payment of challan"). Reported to apply to challans issued on or after
+21 January 2026.
+
+Reported points:
+- After a challan is issued, the owner has 45 days to either pay it or contest it online on the
+  portal with documentary evidence.
+- If the owner does neither within 45 days, the challan is treated as accepted.
+- An accepted challan is to be paid within the next 30 days.
+
+Who it affects: all registered vehicle owners.
+
+(Source used while building the prototype: teamleaseregtech.com summary of G.S.R. 48(E).
+Before showing this as real, check the e-Gazette text and Maharashtra's own notification.)

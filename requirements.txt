@@ -1,0 +1,11 @@
+# Web server for the Twilio webhook
+fastapi>=0.110
+uvicorn>=0.29
+python-multipart>=0.0.9   # FastAPI needs this to read Twilio's form-encoded POST
+# Twilio REST client (announce.py, REPLY_MODE=rest, signature validation)
+twilio>=9.0
+# Claude
+anthropic>=0.40
+python-dotenv>=1.0
+# Tests (scenario runner uses only the standard library; pytest for unit tests)
+pytest>=8.0
