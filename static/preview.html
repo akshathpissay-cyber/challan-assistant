@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Challan Assistant preview</title>
+<style>
+  :root { --bg:#efeae2; --panel:#ffffff; --header:#075e54; --mine:#d9fdd3; --theirs:#ffffff; --text:#111b21; --muted:#667781; --warn:#fff3cd; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#0b141a; --panel:#111b21; --header:#202c33; --mine:#005c4b; --theirs:#202c33; --text:#e9edef; --muted:#8696a0; --warn:#3d3420; }
+  }
+  :root[data-theme="dark"] { --bg:#0b141a; --panel:#111b21; --header:#202c33; --mine:#005c4b; --theirs:#202c33; --text:#e9edef; --muted:#8696a0; --warn:#3d3420; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; min-height:100vh; display:flex; justify-content:center; align-items:center; padding:16px; }
+  .phone { width:100%; max-width:420px; height:min(780px, calc(100vh - 32px)); background:var(--panel); border-radius:18px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 8px 30px rgba(0,0,0,.18); }
+  header { background:var(--header); color:#fff; padding:12px 14px; display:flex; flex-direction:column; gap:2px; }
+  header .name { font-weight:600; font-size:16px; }
+  header .sub { font-size:12px; opacity:.85; }
+  .banner { background:var(--warn); color:var(--text); font-size:12px; padding:6px 12px; text-align:center; }
+  #log { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:6px; background-image: radial-gradient(rgba(0,0,0,.04) 1px, transparent 1px); background-size: 14px 14px; }
+  .msg { max-width:86%; padding:7px 10px 4px; border-radius:10px; font-size:14.5px; line-height:1.4; white-space:pre-wrap; word-wrap:break-word; box-shadow:0 1px 1px rgba(0,0,0,.08); }
+  .msg.in { align-self:flex-start; background:var(--theirs); border-top-left-radius:2px; }
+  .msg.out { align-self:flex-end; background:var(--mine); border-top-right-radius:2px; }
+  .msg .time { display:block; text-align:right; font-size:11px; color:var(--muted); margin-top:2px; }
+  .msg b, .msg strong { font-weight:600; }
+  .typing { align-self:flex-start; font-size:13px; color:var(--muted); padding:4px 8px; }
+  form { display:flex; gap:8px; padding:8px; background:var(--header); }
+  input { flex:1; border:none; border-radius:22px; padding:10px 14px; font-size:15px; background:var(--panel); color:var(--text); outline:none; min-width:0; }
+  button { border:none; border-radius:50%; width:42px; height:42px; background:#00a884; color:#fff; font-size:18px; cursor:pointer; flex-shrink:0; }
+  button:disabled { opacity:.5; cursor:default; }
+  .hint { font-size:11px; color:var(--muted); text-align:center; padding:4px 8px 8px; background:var(--header); }
+  @media (max-width:480px) { body { padding:0; } .phone { height:100vh; max-width:none; border-radius:0; } }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <div class="name">Challan Assistant</div>
+    <div class="sub">Official-style WhatsApp bot (prototype)</div>
+  </header>
+  <div class="banner">Prototype: demo data only. Not a government service.</div>
+  <div id="log" aria-live="polite"></div>
+  <form id="f" autocomplete="off">
+    <input id="t" placeholder="Type a message (try: MH-00-DEMO-0001)" maxlength="2000" aria-label="Message">
+    <button id="send" type="submit" aria-label="Send">&#10148;</button>
+  </form>
+  <div class="hint">Preview of the chat. Replies come from the same code the WhatsApp webhook uses.</div>
+</div>
+<script>
+(function () {
+  var log = document.getElementById("log");
+  var form = document.getElementById("f");
+  var input = document.getElementById("t");
+  var sendBtn = document.getElementById("send");
+
+  // Each browser tab gets its own demo "phone number", so conversations stay separate.
+  var sender = "whatsapp:+910000" + String(Math.floor(100000 + Math.random() * 899999));
+
+  function now() {
+    var d = new Date();
+    return d.getHours().toString().padStart(2, "0") + ":" + d.getMinutes().toString().padStart(2, "0");
+  }
+
+  // Escape everything, then allow only *bold* (WhatsApp style).
+  function render(text) {
+    var safe = String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return safe.replace(/\*([^*\n]+)\*/g, "<b>$1</b>");
+  }
+
+  function add(text, who) {
+    var div = document.createElement("div");
+    div.className = "msg " + who;
+    div.innerHTML = render(text) + '<span class="time">' + now() + "</span>";
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+    return div;
+  }
+
+  function typing(on) {
+    var el = document.getElementById("typing");
+    if (on && !el) {
+      el = document.createElement("div");
+      el.id = "typing";
+      el.className = "typing";
+      el.textContent = "typing…";
+      log.appendChild(el);
+      log.scrollTop = log.scrollHeight;
+    } else if (!on && el) {
+      el.remove();
+    }
+  }
+
+  add("Hello! I'm the Challan Assistant prototype. Send a vehicle number to see a mock challan, or ask about a rule. Reply in English, Hindi or Marathi.", "in");
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    add(text, "out");
+    sendBtn.disabled = true;
+    typing(true);
+    fetch("/preview/message", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ from: sender, text: text })
+    }).then(function (r) {
+      return r.json().then(function (j) { return { ok: r.ok, j: j }; });
+    }).then(function (res) {
+      typing(false);
+      add(res.ok ? res.j.text : "Sorry, the preview server returned an error. Check the terminal.", "in");
+    }).catch(function () {
+      typing(false);
+      add("Could not reach the server. Is it still running?", "in");
+    }).finally(function () {
+      sendBtn.disabled = false;
+      input.focus();
+    });
+  });
+
+  input.focus();
+})();
+</script>
+</body>
+</html>

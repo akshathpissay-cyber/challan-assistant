@@ -7,10 +7,11 @@ Then: ngrok http 8000  and paste  https://<id>.ngrok-free.app/whatsapp  into the
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from xml.sax.saxutils import escape
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
-from fastapi.responses import PlainTextResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from bot import config
@@ -76,3 +77,23 @@ async def whatsapp(request: Request, background: BackgroundTasks) -> Response:
 @app.get("/health", response_class=PlainTextResponse)
 def health() -> str:
     return f"ok model={config.MODEL} mode={config.REPLY_MODE}"
+
+
+# Local preview only: a WhatsApp-style chat page in the browser. It calls the same
+# handle_message() as the webhook, so replies match what WhatsApp users would get.
+# Not for public deployment; the Twilio webhook above is the real entry point.
+_PREVIEW_HTML = Path(__file__).parent / "static" / "preview.html"
+
+
+@app.get("/preview", response_class=HTMLResponse)
+def preview() -> HTMLResponse:
+    return HTMLResponse(_PREVIEW_HTML.read_text(encoding="utf-8"))
+
+
+@app.post("/preview/message")
+async def preview_message(request: Request) -> JSONResponse:
+    data = await request.json()
+    sender = str(data.get("from", "")).strip() or "whatsapp:+910000000000"
+    text = str(data.get("text", ""))[:2000]
+    reply = await run_in_threadpool(handle_message, sender, text)
+    return JSONResponse({"text": reply.text, "lang": reply.lang})
